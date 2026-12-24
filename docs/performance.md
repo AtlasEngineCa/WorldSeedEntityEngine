@@ -56,7 +56,7 @@ version 14.0.0, as the average of two runs.
 
 ### Client frame rate
 
-![Frames per second on five systems](frame-rate.svg)
+![Frames per second on three systems](frame-rate.svg)
 
 Frames per second at 4K:
 
@@ -104,7 +104,7 @@ markers around each bundle of packets.
 
 ### Server tick time
 
-![Milliseconds per tick on three processors](tick-time.svg)
+![Milliseconds per tick on two processors](tick-time.svg)
 
 Milliseconds per tick. Above 50 ms, marked with ⚠, the server falls below 20 TPS.
 
@@ -168,7 +168,7 @@ On the Ryzen 7 9800X3D:
 
 The first load is the slowest, because the graphics driver compiles the shaders and stores them.
 
-![Seconds for the first load of four packs](load-time.svg)
+![Seconds for the first load of three packs](load-time.svg)
 
 On OpenGL, the window freezes while the shaders compile. More about size and memory:
 
