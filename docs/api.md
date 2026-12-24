@@ -225,7 +225,7 @@ model is removed.
 
 ### Draw particles on the GPU
 
-The effect needs a `gpu` section, which ParticleEmitter's README describes. A whole burst
+The effect needs a [`gpu` section](https://github.com/AtlasEngineCa/ParticleEmitter/blob/master/docs/gpu-particles.md). A whole burst
 is one entity. To use it on a model:
 
 1. Build a `GpuParticleAtlas` from your effects.
