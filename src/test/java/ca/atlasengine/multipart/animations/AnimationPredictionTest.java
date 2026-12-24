@@ -67,7 +67,7 @@ class AnimationPredictionTest {
         }
     }
 
-    /** A procedural clock is a 16-bit counter: after ~27 minutes it wraps, and predictions follow. */
+    /** A procedural clock goes back after 27 minutes, where its motion goes on, and predictions follow. */
     @Test void proceduralPredictionsFollowTheClockWrap() {
         for (var direction : new AnimationHandler.AnimationDirection[]{
                 AnimationHandler.AnimationDirection.FORWARD, AnimationHandler.AnimationDirection.BACKWARD}) {
@@ -80,10 +80,13 @@ class AnimationPredictionTest {
             assertEquals(reverse ? 9 : 8, predicted.nextSampleBoundary(0), 1e-9);
             assertEquals(reverse ? 9 : 8, predicted.nextSampleBoundary(3.5), 1e-9);
             for (int ahead = 0; ahead < 40; ahead++) {
-                assertEquals(advanced.getTransform(), predicted.sampleTransform(ahead), direction + " +" + ahead);
+                var before = advanced.getTransform();
+                assertEquals(before, predicted.sampleTransform(ahead), direction + " +" + ahead);
                 advanced.tick();
+                // 90 degrees per second with an amplitude of 10: at most 0.79 in a tick.
+                assertTrue(before.distance(advanced.getTransform()) < .8, direction + " jumps at +" + ahead);
             }
-            assertTrue(reverse ? advanced.getTick() > 0 : advanced.getTick() < 0, "The clock wrapped");
+            assertTrue(Math.abs(advanced.getTick()) < 5000, "The clock went back");
         }
     }
     private BoneAnimationImpl procedural() {

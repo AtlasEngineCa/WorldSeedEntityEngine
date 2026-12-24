@@ -225,6 +225,10 @@ class MapResidentDataTest(unittest.TestCase):
             slot, band, _ = mrb._choose_smooth_band(nb, shader_model=True)
             self.assertEqual(slot, 512)
             self.assertLessEqual(band, 4096, f'{nb}-bone shader model band {band} must fit 4-way quarter map')
+        # A rig whose pose needs more gets the next size of slot, whatever its number of bones.
+        for need, expected in ((512, 512), (513, 768), (769, 1152), (1153, 1408)):
+            self.assertEqual(mrb._choose_smooth_band(28, True, need)[0], expected)
+        self.assertGreaterEqual(mrb._choose_smooth_band(28, True, 1153)[1], 5 * 2048 + 1280)
         # Large rigs (>85 bones) keep 5 legacy 2,048 B slots so multi-tick lookahead never stalls.
         _, big_band, _ = mrb._choose_smooth_band(104, shader_model=True)
         self.assertGreaterEqual(big_band, 5 * 2048 + 1280)

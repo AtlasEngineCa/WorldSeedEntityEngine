@@ -20,7 +20,7 @@ import ca.atlasengine.multipart.model_bones.PoseSnapshot;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * A procedural animation's clock is a 16-bit tick counter that wraps after about 27 minutes.
+ * A procedural animation's clock stays inside 16 bits and goes back after about 27 minutes.
  * A GPU_ONLY model must keep animating through the wrap. Plays from
  * {@link TestPack}, with a rig made for it: no model in the repository has a procedural animation.
  */
@@ -88,7 +88,7 @@ class ProceduralClockWrapTest {
                     assertTrue(played.local(bone).rotation().distance(expected.local(bone).rotation()) < 2,
                             "Sequence " + (sequence - 3) + ": " + bone + " plays a curve from before the wrap");
             }
-            assertTrue(first.getTick() < 0, "The clock wrapped during the run");
+            assertTrue(first.getTick() < 5000, "The clock went back during the run");
         } finally {
             if (handler != null) handler.destroy();
             if (model != null) model.destroy();

@@ -18,6 +18,8 @@ final class SyntheticRigs {
     static final String LARGE="synthetic/large_flyer.bbmodel";
     /** 18 bones; its walk has no length, so the clock behind its expressions never starts over. */
     static final String WALKER="synthetic/procedural_walker.bbmodel";
+    /** 28, 48 and 85 bones, the most that each size of slot is meant for, and every one of them turns on three axes. */
+    static final String BUSY_SMALL="synthetic/busy_28.bbmodel",BUSY_MEDIUM="synthetic/busy_48.bbmodel",BUSY_BIG="synthetic/busy_85.bbmodel";
     static final String TAIL_TIP="tail_tip";
     private SyntheticRigs() {}
 
@@ -292,6 +294,22 @@ final class SyntheticRigs {
                     .expression("leg_"+leg,"position","0","math.clamp("+wave(2,1,phase+90)+",0,1)","0");
         }
         return checked(rig,18,9);
+    }
+    /** A body with arms of five joints, all of which wave at once. */
+    static String busy(int bones) {
+        var rig=new Rig();rig.bone("body",null,0,20,0).cube("body",0,20,0,8,8,8);String last="body";
+        for(int k=1;k<bones;k++) {
+            int arm=(k-1)/5,joint=(k-1)%5;double a=2*Math.PI*arm*5/(bones-1),r=5+joint*4;
+            last=join(rig,"arm_"+arm+"_"+joint,joint==0?"body":last,Math.cos(a)*r,20,Math.sin(a)*r);
+            rig.cube(last,Math.cos(a)*(r+2),20,Math.sin(a)*(r+2),3,3,3);
+        }
+        for(String name:List.of("wave","thrash")) {
+            var clip=rig.clip(name,2,true);double size=name.equals("wave")?8:22,turns=name.equals("wave")?.5:1.5;int k=0;
+            for(String bone:rig.bones.keySet()) {
+                clip.keys(bone,"rotation","catmullrom",16,swing(1,size,turns,k*37),swing(-2,size*.8,turns,k*53+20),swing(1,size*.6,turns,k*71+45));k++;
+            }
+        }
+        return checked(rig,bones,bones);
     }
     private static String checked(Rig rig,int bones,int animated) {
         var moving=new HashSet<String>();for(var clip:rig.animations)moving.addAll(clip.getAsJsonObject().getAsJsonObject("animators").keySet());

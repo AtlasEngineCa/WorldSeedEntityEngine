@@ -396,6 +396,7 @@ public abstract class GenericModelImpl implements GenericModel {
                 part.teleport(pos);
             }
         }
+        if (renderDriver == null) updateLimitedLight();
     }
 
     @Override
@@ -486,6 +487,8 @@ public abstract class GenericModelImpl implements GenericModel {
     private static final int FULL_BRIGHT = 15 << 4 | 15 << 20, WORLD_LIGHT = -1;
     /** As in the display's metadata; null until somebody chose. */
     private @Nullable Integer brightness;
+    /** The least block light of a model with the world's light, and what its bones have now because of it. */
+    private int minimumLight, limitedLight = WORLD_LIGHT;
 
     @Override
     public void setBrightness(int block, int sky) {
@@ -496,14 +499,27 @@ public abstract class GenericModelImpl implements GenericModel {
     }
 
     @Override
-    public void useWorldLight() {
+    public void useWorldLight() { useWorldLight(0); }
+
+    @Override
+    public void useWorldLight(int minimum) {
+        if (minimum < 0 || minimum > 15) throw new IllegalArgumentException("Light must be 0 to 15, not " + minimum);
         brightness = WORLD_LIGHT;
+        minimumLight = minimum;
         applyBrightness();
     }
 
     protected void applyBrightness() {
         if (brightness == null) return;
-        parts.values().forEach(part -> part.setBrightnessOverride(brightness));
+        limitedLight = limitsLight() ? worldLight() : brightness;
+        parts.values().forEach(part -> part.setBrightnessOverride(limitedLight));
+    }
+
+    /** The client knows the world's light but no limit to it, so with one the bones get theirs from here. */
+    private boolean limitsLight() { return brightness != null && brightness == WORLD_LIGHT && minimumLight > 0; }
+
+    private void updateLimitedLight() {
+        if (limitsLight() && limitedLight != worldLight()) applyBrightness();
     }
 
     /**
@@ -519,7 +535,7 @@ public abstract class GenericModelImpl implements GenericModel {
     private int worldLight() {
         if (instance == null) return FULL_BRIGHT;
         var range = instance.getCachedDimensionType();
-        int block = 0, sky = 0;
+        int block = minimumLight, sky = 0;
         // The block above counts too: a model may stand a little in the floor.
         for (int up = 0; up <= 1; up++) {
             int x = position.blockX(), y = position.blockY() + up, z = position.blockZ();
@@ -696,6 +712,7 @@ public abstract class GenericModelImpl implements GenericModel {
             recordVisualLagSnapshot();
             return;
         }
+        updateLimitedLight();
         for (int i = 0, n = rootParts.size(); i < n; i++) {
             rootParts.get(i).draw();
         }

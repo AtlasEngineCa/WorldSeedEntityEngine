@@ -422,6 +422,14 @@ public interface GenericModel extends Viewable, EventHandler<@NonNull ModelEvent
      */
     default void useWorldLight() {}
 
+    /**
+     * The same, but with at least this much light from blocks, so that the model can be seen at night and in caves.
+     * A model drawn by the CPU then has the light of one place too, looked up when it is drawn or moves.
+     *
+     * @param minimum the least light from blocks, 0 to 15
+     */
+    default void useWorldLight(int minimum) {}
+
     void removeGlowing();
 
     void setGlowing(RGBLike color);

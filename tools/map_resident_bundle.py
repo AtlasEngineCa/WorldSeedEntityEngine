@@ -39,6 +39,7 @@ from carrier_directory import compact_outline_directory
 from map_palette_decoder import shader_palette_decoder
 from native_map_layout import NativeMapLayout
 from native_orbit_clock_shader import CHORD_MIN
+from pose_size import checked_pose_bytes
 from chunk_tables import chunk_tables
 from private_tables import const_tables
 from vanilla_shaders import core_source, finalize, pack_mcmeta
@@ -125,16 +126,20 @@ def _compose_unpadded_atlas(contract: dict[str, Any], assets_root: Path) -> Imag
     return atlas
 
 
-def _choose_smooth_band(n_bones: int, shader_model: bool = False) -> tuple[int, int, NativeMapLayout]:
-    """Pick smooth, compact (dense_slot_bytes, band_bytes, layout) with zero legacy fallback."""
+def _choose_smooth_band(n_bones: int, shader_model: bool = False, pose_bytes: int = 0) -> tuple[int, int, NativeMapLayout]:
+    """Pick smooth, compact (dense_slot_bytes, band_bytes, layout) with zero legacy fallback.
+
+    A slot holds at least one tick of the model's own animations (pose_size.pose_bytes): the
+    server rounds a pose that does not fit, which looks jerky.
+    """
     glow_rows = ((n_bones * 4 + 127) // 128) * 128
     app_rows = 0 if n_bones <= 18 else (((n_bones * 2 + 6) // 7 + 127) // 128) * 128
-    if n_bones <= 28:
+    if n_bones <= 28 and pose_bytes <= 512:
         # Shader-compiled small rigs use 5 dense slots (<=4,096 B total) so 4 instances share one map.
         slot_bytes, n_slots = 512, (5 if shader_model else 6)
-    elif n_bones <= 48:
+    elif n_bones <= 48 and pose_bytes <= 768:
         slot_bytes, n_slots = 768, 6
-    elif n_bones <= 85:
+    elif n_bones <= 85 and pose_bytes <= 1152:
         slot_bytes, n_slots = 1152, 6
     else:
         # >85 bones (a flying rig with 104 bones has multi-tick curves of up to ~2,017 B):
@@ -1516,7 +1521,7 @@ def build(
             atlas = _compose_unpadded_atlas(contract, assets)
             n_bones = len(contract['bones'])
             is_shader = mid in shader_set
-            slot_bytes, band_bytes, layout = _choose_smooth_band(n_bones, shader_model=is_shader)
+            slot_bytes, band_bytes, layout = _choose_smooth_band(n_bones, is_shader, checked_pose_bytes(assets, mid))
             # Shader-compiled blobs live in wseeShaderData, not the map, so chunks can use the full
             # 14-bit address range (16,256 B) instead of being constrained by the dynamic band size.
             chunks = _partition_zero_downscale(contract, atlas, 128 if is_shader else band_bytes)

@@ -95,6 +95,27 @@ class ModelBrightnessTest {
             int light=meta.getBrightnessOverride();
             assertEquals(0,light>>20&15,"no sky under the roof");
             assertTrue((light>>4&15)>=10,"the lamp's light, not "+(light>>4&15));
+
+            model.useWorldLight(6);tick.run();
+            assertEquals(light,meta.getBrightnessOverride(),"brighter than the limit already");
+            model.setPosition(new Pos(11.5,8,11.5));for(int i=0;i<10;i++)tick.run();
+            assertEquals(6<<4|15<<20,meta.getBrightnessOverride(),"the least light from blocks, with the sky's");
+            model.useWorldLight();tick.run();
+            assertEquals(15<<20,meta.getBrightnessOverride(),"without a limit again");
+
+            // The bones of a model drawn by the CPU, which only have the client's light without a limit.
+            var bones=new TestFixtures.Model("gem_golem.bbmodel");bones.setRenderMode(RenderMode.CPU);
+            bones.init(instance,new Pos(11.5,8,11.5),1);bones.useWorldLight(6);
+            assertEquals(Set.of(6<<4|15<<20),onBones(bones));
+            bones.setPosition(new Pos(3.5,8,3.5));
+            assertEquals(Set.of(light),onBones(bones),"the lamp's light as soon as it moves there");
+            instance.setBlock(3,12,3,Block.AIR);instance.setBlock(3,12,3,Block.STONE);LightingChunk.relight(instance,instance.getChunks());
+            bones.draw();
+            assertEquals(Set.of(6<<4),onBones(bones),"the limit when the lamp is gone");
+            bones.useWorldLight();
+            assertEquals(Set.of(-1),onBones(bones));
+            assertThrows(IllegalArgumentException.class,()->bones.useWorldLight(16));
+            bones.destroy();
             model.destroy();
         } finally {
             if(handler!=null)handler.destroy();

@@ -431,6 +431,9 @@ abstract class GpuPlaybackFidelity {
             if(t%90==50)c.handler.playRepeat(t/90%2==0?"stand":"idle",8);}));
         list.add(new S("boss moves every 120",L,3,"idle",500,(t,c)->{c.model.setGlobalRotation(t*.5);
             if(t%120==60)c.handler.playOnce(new String[]{"roar","cast","strike"}[t/120%3]);}));
+        // Every bone turns on three axes: the size of a slot has to follow the animations, not only the number of bones.
+        for(String busy:List.of(SyntheticRigs.BUSY_SMALL,SyntheticRigs.BUSY_MEDIUM,SyntheticRigs.BUSY_BIG))
+            list.add(new S("maps "+busy+" changes clip",busy,1,"wave",300,both(circle(8,.07),(t,c)->{if(t%50==0 && t>0)c.handler.playRepeat(t%100==50?"thrash":"wave",6);})));
         // The demo's models, from a pack that keeps mesh and texture in the maps: every clip each of them has.
         for(String creature:TestPack.CREATURES) {
             var clips=TestPack.clips(creature);var names=List.copyOf(clips.keySet());
@@ -645,11 +648,10 @@ abstract class GpuPlaybackFidelity {
         var failures=new ArrayList<String>();
         for(String line:report.toString().split("\n")) {
             if(line.startsWith(" "))continue;
-            // The procedural clock wrap is a real one-tick jump in the animation itself.
-            boolean wrap=line.startsWith("soak procedural"),limited=line.startsWith("byte limit");
+            boolean limited=line.startsWith("byte limit");
             if(!limited && !line.contains(" badPose=0 ") || !line.contains(" badRoot=0 ") || !line.contains(" errors=0 ") || !line.contains(" logged=0 ") || !line.contains(" notAnimated=0 ") || !line.contains(" unread=0 ")
                     || Integer.parseInt(line.replaceAll(".* quiet=(\\d+) .*","$1"))>QUIET || !line.contains(" cpuTicks=0 ")
-                    || !wrap && !limited && !line.contains(" snaps=0 "))failures.add(line);
+                    || !limited && !line.contains(" snaps=0 "))failures.add(line);
         }
         org.junit.jupiter.api.Assertions.assertTrue(failures.isEmpty() && !report.toString().contains("THREW"),"See "+file+":\n"+String.join("\n",failures));
     }

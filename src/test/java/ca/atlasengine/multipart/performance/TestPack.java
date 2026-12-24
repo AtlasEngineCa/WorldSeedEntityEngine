@@ -37,7 +37,7 @@ public final class TestPack {
     }
     /** Mesh and texture in the maps, a large model split over several of them: what a pack of many models is. */
     public static Path mapResident() throws Exception {
-        var models=new ArrayList<>(List.of(SyntheticRigs.LARGE));for(String creature:CREATURES)models.add(creature+".bbmodel");
+        var models=new ArrayList<>(List.of(SyntheticRigs.LARGE,SyntheticRigs.BUSY_SMALL,SyntheticRigs.BUSY_MEDIUM,SyntheticRigs.BUSY_BIG));for(String creature:CREATURES)models.add(creature+".bbmodel");
         return pack("map-resident",models);
     }
 
@@ -85,6 +85,9 @@ public final class TestPack {
         return switch(model) {
             case SyntheticRigs.LARGE -> SyntheticRigs.largeFlyer();
             case SyntheticRigs.WALKER -> SyntheticRigs.proceduralWalker();
+            case SyntheticRigs.BUSY_SMALL -> SyntheticRigs.busy(28);
+            case SyntheticRigs.BUSY_MEDIUM -> SyntheticRigs.busy(48);
+            case SyntheticRigs.BUSY_BIG -> SyntheticRigs.busy(85);
             default -> Files.readString(MODELS.resolve(Path.of(model).getFileName()));
         };
     }

@@ -27,6 +27,7 @@ from merge_models import merge_models
 import native_lookahead_shader
 import optimize_bundle_shaders
 import map_resident_bundle
+from pose_size import checked_pose_bytes
 
 SHADERS = Path('assets/minecraft/shaders/core')
 CAPABILITIES = ('native_progress', 'native_outline', 'native_bone_glow', 'native_root',
@@ -474,8 +475,8 @@ def _model_quarters(model):
     """
     count = len(model['manifest']['bones'])
     min_slots = 9
-    # Small/medium rigs (<= 24 bones) fit in 512-byte compact slots (13 slots in 8192 B -> 2 quarters).
-    if count <= 24:
+    # Small/medium rigs (<= 24 bones) whose poses are small fit in 512-byte compact slots (13 slots in 8192 B -> 2 quarters).
+    if count <= 24 and checked_pose_bytes(model['assets'], model['manifest']['model_id']) <= 512:
         layout = NativeMapLayout.for_bones(count, band_bytes=8192)
         tail = layout.glow_offset if model['manifest'].get('native_bone_glow') else layout.appearance_offset
         if tail - native_lookahead_shader.ROOT_TRACK_BYTES >= min_slots * 512:

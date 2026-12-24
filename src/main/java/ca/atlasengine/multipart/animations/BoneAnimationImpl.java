@@ -286,7 +286,7 @@ public class BoneAnimationImpl implements BoneAnimation {
         if (direction == AnimationHandler.AnimationDirection.FORWARD) {
             tick += speed;
             if (length == 0) {
-                // Keep procedural 16-bit signed counter wrap semantics at default speed 1.0
+                // See wrapProcedural
                 if (tick > Short.MAX_VALUE) tick = wrapProcedural(tick, false);
             } else if (restartsAtOnce()) {
                 tick = mod(tick, length);
@@ -430,14 +430,17 @@ public class BoneAnimationImpl implements BoneAnimation {
     }
 
     /**
-     * A procedural clock is the 16-bit tick counter, which wraps about every 27 minutes.
+     * A procedural clock stays inside 16 bits, the range the shaders can hold. When that is full, after
+     * 27 minutes, it goes back 28,800 ticks. In those 1,440 seconds every sine of a multiple of 0.25
+     * degrees per second makes whole turns, so its motion goes on without a jump.
      * Predictions follow it: the phase stays continuous up to the tick where the wrapped value
      * first appears.
      */
     private static double wrapProcedural(double phase, boolean reverse) {
-        final double span = 65536;
-        if (reverse) return -(mod(-phase - Short.MIN_VALUE - 1, span) + Short.MIN_VALUE + 1);
-        return mod(phase - Short.MIN_VALUE, span) + Short.MIN_VALUE;
+        final double span = 28800, full = reverse ? 1 - Short.MIN_VALUE : Short.MAX_VALUE + 1;
+        double distance = reverse ? -phase : phase;
+        if (distance >= full) distance = full - span + mod(distance - full, span);
+        return reverse ? -distance : distance;
     }
     private static double mod(double value, double span) { return value - Math.floor(value / span) * span; }
 
