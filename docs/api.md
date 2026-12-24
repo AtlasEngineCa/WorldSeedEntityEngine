@@ -2,7 +2,7 @@
 
 [README](../README.md) · [GPU animation](gpu-animation.md) · [Performance](performance.md)
 
-This is the guide to the Java API. You need Java 25 and Minestom for Minecraft 26.4.1 to use WSEE `14.0.1`. If
+This is the guide to the Java API. You need Java 25 and Minestom for Minecraft 26.4.1 to use WSEE `14.0.2`. If
 you have not spawned a model yet, start with the [quick start](../README.md#quick-start).
 
 A bone is a group of cubes in Blockbench that an animation moves. In the examples, `world` is a
