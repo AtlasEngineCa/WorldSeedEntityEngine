@@ -1,0 +1,1 @@
+{"format_version": "1.10.0", "particle_effect": {"description": {"identifier": "creatures:tinguard_16", "minestom": {"view_distance": 160, "gpu": {"layers": [{"preset": "steam", "size": 1.8, "count": 5, "life": [0.55, 1.05], "aim": "fx_8"}]}}}, "components": {"minecraft:emitter_rate_instant": {"num_particles": 0}, "minecraft:emitter_lifetime_once": {"active_time": 0}}}}

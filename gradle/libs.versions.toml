@@ -1,16 +1,16 @@
 [versions]
 java = "25"
 junit = "6.0.0-M2"
-minestom = "2026.07.22-26.2"
+minestom = "2026.12.17a-26.4.1"
 commons-io = "2.20.0"
 zt-zip = "1.17"
-javax-json = "1.1.4"
+sqlite-jdbc = "3.49.1.0"
 
 [libraries]
 minestom = { module = "net.minestom:minestom", version.ref = "minestom" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
 junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
 commons-io = { module = "commons-io:commons-io", version.ref = "commons-io" }
 zt-zip = { module = "org.zeroturnaround:zt-zip", version.ref = "zt-zip" }
-javax-json-api = { module = "javax.json:javax.json-api", version.ref = "javax-json" }
-javax-json = { module = "org.glassfish:javax.json", version.ref = "javax-json" }
+sqlite-jdbc = { module = "org.xerial:sqlite-jdbc", version.ref = "sqlite-jdbc" }

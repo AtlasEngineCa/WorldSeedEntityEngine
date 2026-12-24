@@ -1,0 +1,1 @@
+{"format_version": "1.10.0", "particle_effect": {"description": {"identifier": "creatures:bombard_29", "minestom": {"view_distance": 160, "gpu": {"layers": [{"preset": "dust", "size": 3, "count": 22, "life": [0.45, 0.95], "speed": 52}]}}}, "components": {"minecraft:emitter_rate_instant": {"num_particles": 0}, "minecraft:emitter_lifetime_once": {"active_time": 0}}}}

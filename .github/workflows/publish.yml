@@ -23,7 +23,11 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build & publish to Reposilite
+      # Separate steps: nothing is published unless every test passed.
+      - name: Build & test
+        run: ./gradlew check --no-daemon --stacktrace
+
+      - name: Publish to Reposilite
         env:
           # Reposilite token, injected from repo/org secrets — never committed.
           # Gradle maps ORG_GRADLE_PROJECT_<name> -> project property <name>,

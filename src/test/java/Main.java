@@ -1,155 +1,96 @@
-import commands.PlayerEmoteCommand;
-import commands.SpawnCommand;
-import events.CombatEvent;
-import events.PackEvent;
-import net.kyori.adventure.sound.Sound;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextColor;
+import net.minestom.server.Auth;
 import net.minestom.server.MinecraftServer;
-import net.minestom.server.adventure.audience.Audiences;
-import net.minestom.server.command.CommandManager;
+import net.minestom.server.ServerFlag;
+import net.minestom.server.ServerProcess;
 import net.minestom.server.coordinate.Pos;
-import net.minestom.server.entity.GameMode;
-import net.minestom.server.entity.Player;
 import net.minestom.server.event.GlobalEventHandler;
 import net.minestom.server.event.player.AsyncPlayerConfigurationEvent;
-import net.minestom.server.event.player.PlayerChatEvent;
-import net.minestom.server.event.player.PlayerDisconnectEvent;
-import net.minestom.server.event.player.PlayerSpawnEvent;
-import net.minestom.server.event.server.ServerTickMonitorEvent;
 import net.minestom.server.instance.InstanceContainer;
-import net.minestom.server.instance.InstanceManager;
 import net.minestom.server.instance.LightingChunk;
-import net.minestom.server.instance.block.Block;
-import net.minestom.server.item.ItemStack;
-import net.minestom.server.item.Material;
-import net.minestom.server.monitoring.TickMonitor;
-import net.minestom.server.sound.SoundEvent;
-import net.minestom.server.timer.TaskSchedule;
-import net.minestom.server.utils.MathUtils;
+import net.minestom.server.registry.RegistryKey;
+import net.minestom.server.thread.TickSchedulerThread;
 import net.minestom.server.world.DimensionType;
-import net.worldseed.multipart.ModelEngine;
-import net.worldseed.resourcepack.PackBuilder;
-import org.apache.commons.io.FileUtils;
-import org.zeroturnaround.zip.ZipUtil;
+import ca.atlasengine.multipart.ModelEngine;
+import ca.atlasengine.multipart.pack.PackChooser;
+import ca.atlasengine.multipart.pack.PlayerSettingsStore;
+import ca.atlasengine.multipart.pack.ResourcePackBundle;
+import ca.atlasengine.multipart.pack.SqlitePlayerSettingsStore;
+import showcase.Door;
+import showcase.GpuPack;
+import showcase.PackServer;
+import showcase.Show;
+import showcase.Stage;
+import showcase.Visitor;
 
-private static final Path BASE_PATH = Path.of("src/test/resources");
-private static final Path ZIP_PATH = BASE_PATH.resolve("resourcepack.zip");
-private static final Path MODEL_PATH = BASE_PATH.resolve("models");
-
+/**
+ * The demo server. Every player plays the story of the gear city, then walks about in it with the others: see {@link Show}.
+ * System properties for operators: {@code demo.port} (25565), {@code demo.packPort} (25567), {@code demo.packUrl} (the
+ * address players download the pack from) and {@code demo.stories} (2, the stories that run at once).
+ */
 void main() throws Exception {
-    MinecraftServer minecraftServer = MinecraftServer.init();
+    MinecraftServer.init(new Auth.Online());
 
-    try {
-        FileUtils.deleteDirectory(BASE_PATH.resolve("resourcepack").toFile());
-    } catch (IllegalArgumentException ignored) {
-    }
+    IO.println("Building the resource packs");
+    ResourcePackBundle bundle = GpuPack.load();
 
-    ModelEngine.setModelMaterial(Material.MAGMA_CREAM);
+    // The city that all share, and a world for each story that can run at once.
+    IO.println("Building the gear city");
+    var dimension = Stage.dimension();
+    InstanceContainer city = world(dimension);
+    var stories = new ArrayList<InstanceContainer>();
+    for (int i = 0; i < Math.max(1, Integer.getInteger("demo.stories", 2)); i++) stories.add(world(dimension));
+    // Players spawn here for one tick on their way to one of those.
+    InstanceContainer porch = MinecraftServer.getInstanceManager().createInstanceContainer(dimension);
 
-    FileUtils.copyDirectory(BASE_PATH.resolve("resourcepack_template").toFile(), BASE_PATH.resolve("resourcepack").toFile());
-    var config = PackBuilder.generate(BASE_PATH.resolve("bbmodel"), BASE_PATH.resolve("resourcepack"), MODEL_PATH);
-    FileUtils.writeStringToFile(BASE_PATH.resolve("model_mappings.json").toFile(), config.modelMappings(), Charset.defaultCharset());
+    // The graphics pack each player picked.
+    PlayerSettingsStore settings = new SqlitePlayerSettingsStore(Path.of("build/demo-player-settings.db"));
+    ModelEngine.setSettingsStore(porch, settings);
+    ModelEngine.setSettingsStore(city, settings);
+    for (var story : stories) ModelEngine.setSettingsStore(story, settings);
+    Runtime.getRuntime().addShutdownHook(new Thread(settings::close));
 
-    Reader mappingsData = new InputStreamReader(new FileInputStream(BASE_PATH.resolve("model_mappings.json").toFile()));
-    ModelEngine.loadMappings(mappingsData, MODEL_PATH);
+    GlobalEventHandler events = MinecraftServer.getGlobalEventHandler();
+    new Door(events);
+    PackServer packs = new PackServer(bundle);
+    MinecraftServer.getConnectionManager().setPlayerProvider(Visitor::new);
+    IO.println("Spawning the models");
+    Show show = new Show(city, stories);
 
-    ZipUtil.pack(BASE_PATH.resolve("resourcepack").toFile(), ZIP_PATH.toFile());
-    File zipFile = ZIP_PATH.toFile();
+    // Players see black until they have picked a graphics pack and loaded it, on every join.
+    events.addListener(AsyncPlayerConfigurationEvent.class, event -> settings.delete(event.getPlayer().getUuid()));
+    PackChooser.BlackScreenGate gate = PackChooser.blackScreenGate(events, porch, new Pos(0.5, 64, 0.5), packs::send, show::enter, bundle.hasAppleVariant());
+    MinecraftServer.getCommandManager().setUnknownCommandCallback((sender, _) -> sender.sendMessage("Command not found."));
+    MinecraftServer.getCommandManager().register(gate.command());
+    MinecraftServer.getCommandManager().register(show.commands());
 
-    InstanceManager instanceManager = MinecraftServer.getInstanceManager();
-    InstanceContainer lobby = instanceManager.createInstanceContainer(DimensionType.OVERWORLD);
-    lobby.setChunkSupplier(LightingChunk::new);
-    lobby.enableAutoChunkLoad(true);
-    lobby.setGenerator(unit -> unit.modifier().fillHeight(0, 1, Block.STONE));
-    instanceManager.registerInstance(lobby);
+    int port = Integer.getInteger("demo.port", 25565);
+    IO.println("Running the first " + WARM_UP + " ticks");
+    open(port);
+    IO.println("The demo is running. Join localhost" + (port == 25565 ? "" : ":" + port) + " with Minecraft 26.4.1.");
+}
 
-    // Commands
-    {
-        CommandManager manager = MinecraftServer.getCommandManager();
-        manager.setUnknownCommandCallback((sender, _) -> sender.sendMessage("Command not found."));
-        manager.register(new SpawnCommand());
-        manager.register(new PlayerEmoteCommand());
-    }
+private static final int WARM_UP = 300;
 
-    // Events
-    {
-        GlobalEventHandler handler = MinecraftServer.getGlobalEventHandler();
+/** What {@link MinecraftServer#start} does, after {@link #WARM_UP} ticks without a pause: the first ticks after a start are slow. */
+static void open(int port) {
+    ServerProcess process = MinecraftServer.process();
+    process.dispatcher().start();
+    for (int tick = 0; tick < WARM_UP; tick++) process.ticker().tick(System.nanoTime());
+    process.start(new InetSocketAddress("0.0.0.0", port));
+    new TickSchedulerThread(process).start();
+}
 
-        CombatEvent.hook(handler);
-        PackEvent.hook(handler, zipFile);
-
-        // Login
-        handler.addListener(AsyncPlayerConfigurationEvent.class, event -> {
-            final Player player = event.getPlayer();
-            player.setRespawnPoint(new Pos(0.5, 16, 0.5));
-            event.setSpawningInstance(lobby);
-        });
-
-        handler.addListener(PlayerSpawnEvent.class, event -> {
-            if (!event.isFirstSpawn()) return;
-            final Player player = event.getPlayer();
-            player.setGameMode(GameMode.CREATIVE);
-            player.setItemInMainHand(ItemStack.of(Material.DIAMOND_SWORD));
-            player.playSound(Sound.sound(SoundEvent.ENTITY_PLAYER_LEVELUP, Sound.Source.MASTER, 1f, 1f));
-            player.setEnableRespawnScreen(false);
-
-            Audiences.all().sendMessage(Component.text(
-                    player.getUsername() + " has joined",
-                    NamedTextColor.GREEN
-            ));
-
-            player.sendMessage(Component.text("Run /spawn or /emote", NamedTextColor.YELLOW));
-
-            try {
-                new demo_models.bulbasaur.BulbasaurMob(lobby, new Pos(4.5, 1, 4.5));
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        });
-
-        // Logout
-        handler.addListener(PlayerDisconnectEvent.class, event -> Audiences.all().sendMessage(Component.text(
-                event.getPlayer().getUsername() + " has left",
-                NamedTextColor.RED
-        )));
-
-        // Chat
-        handler.addListener(PlayerChatEvent.class, chatEvent -> {
-            if (chatEvent.getPlayer().getDisplayName() != null) {
-                chatEvent.setFormattedMessage(chatEvent.getPlayer().getDisplayName()
-                        .append(Component.text(" | ", NamedTextColor.DARK_GRAY)
-                                .append(chatEvent.getFormattedMessage().color(NamedTextColor.WHITE))));
-            }
-        });
-
-        // Monitoring
-        AtomicReference<TickMonitor> lastTick = new AtomicReference<>();
-        handler.addListener(ServerTickMonitorEvent.class, event -> lastTick.set(event.getTickMonitor()));
-
-        // Header/footer
-        MinecraftServer.getSchedulerManager().scheduleTask(() -> {
-            Collection<Player> players = MinecraftServer.getConnectionManager().getOnlinePlayers();
-            if (players.isEmpty()) return;
-
-            final Runtime runtime = Runtime.getRuntime();
-            final TickMonitor tickMonitor = lastTick.get();
-            final long ramUsage = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024;
-
-            final Component header = Component.newline()
-                    .append(Component.text("RAM USAGE: " + ramUsage + " MB", NamedTextColor.GRAY).append(Component.newline())
-                            .append(Component.text("TICK TIME: " + MathUtils.round(tickMonitor.getTickTime(), 2) + "ms", NamedTextColor.GRAY))).append(Component.newline());
-
-            final Component footer = Component.newline()
-                    .append(Component.text("          WorldSeed Entity Engine          ")
-                            .color(TextColor.color(57, 200, 73))
-                            .append(Component.newline()));
-
-            Audiences.players().sendPlayerListHeaderAndFooter(header, footer);
-        }, TaskSchedule.tick(10), TaskSchedule.tick(10));
-    }
-
-    minecraftServer.start("0.0.0.0", 25599);
-    IO.println("Server startup done!");
+/** The gear city, with every chunk a player can see loaded and lit: lighting a chunk later would stall the server. */
+static InstanceContainer world(RegistryKey<DimensionType> dimension) {
+    InstanceContainer world = MinecraftServer.getInstanceManager().createInstanceContainer(dimension);
+    world.setChunkSupplier(LightingChunk::new);
+    world.setGenerator(Stage.terrain());
+    world.setTime(0);
+    world.defaultClock().pause();
+    int radius = 190 / 16 + ServerFlag.CHUNK_VIEW_DISTANCE + 1;
+    var loading = new ArrayList<CompletableFuture<?>>();
+    for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) loading.add(world.loadChunk(x, z));
+    loading.forEach(CompletableFuture::join);
+    LightingChunk.relight(world, world.getChunks());
+    return world;
 }

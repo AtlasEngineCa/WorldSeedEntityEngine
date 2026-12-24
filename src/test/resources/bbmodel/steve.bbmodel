@@ -1142,7 +1142,7 @@
   ],
   "textures": [
     {
-      "path": "/home/ace/Programming/Minecraft/WorldSeedEntityEngine/src/test/resources/bbmodel/steve.png",
+      "path": "steve.png",
       "name": "steve.png",
       "folder": "",
       "namespace": "",

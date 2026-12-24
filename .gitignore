@@ -43,3 +43,18 @@ gradle-app.setting
 
 src/test/resources/resourcepack/
 src/test/resources/model_mappings.json
+
+### Local runtime / tooling state
+# Minestom server logs (including rotated .log.gz)
+logs/
+# Python bytecode and tool caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+# Extracted vanilla Minecraft 26.4 shaders (generated via tools/extract_vanilla_shaders.py)
+tools/vanilla-26.4/assets/
+# Local debug and agent tool session state
+debug/
+.codegraph/
+.omo/

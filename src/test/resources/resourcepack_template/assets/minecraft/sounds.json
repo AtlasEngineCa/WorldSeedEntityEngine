@@ -1,0 +1,4 @@
+{
+  "ui.toast.in": {"replace": true, "sounds": ["wsee:silence"]},
+  "ui.toast.out": {"replace": true, "sounds": ["wsee:silence"]}
+}
