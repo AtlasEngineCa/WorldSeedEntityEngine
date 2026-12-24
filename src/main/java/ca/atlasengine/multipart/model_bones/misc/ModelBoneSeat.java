@@ -22,6 +22,7 @@ import java.util.concurrent.CompletableFuture;
 
 @org.jetbrains.annotations.ApiStatus.Internal
 public class ModelBoneSeat extends ModelBoneImpl implements RideableBone {
+    private boolean followModelRotation = true;
 
     public ModelBoneSeat(Point pivot, String name, Point rotation, GenericModel model, float scale) {
         super(pivot, name, rotation, model, scale);
@@ -141,12 +142,23 @@ public class ModelBoneSeat extends ModelBoneImpl implements RideableBone {
 
         Pos found = calculatePosition();
         Pos current = stand.getPosition();
+        if (!followModelRotation) found = found.withView(current);
         if (!current.sameView(found)) {
             stand.setView(found.yaw(), found.pitch());
         }
         if (!current.samePoint(found)) {
             stand.teleport(found);
         }
+    }
+
+    @Override
+    public void setFollowModelRotation(boolean followModelRotation) {
+        this.followModelRotation = followModelRotation;
+    }
+
+    @Override
+    public boolean isFollowModelRotation() {
+        return followModelRotation;
     }
 
     @Override

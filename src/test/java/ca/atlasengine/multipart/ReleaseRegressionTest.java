@@ -350,6 +350,36 @@ class ReleaseRegressionTest {
     }
 
     @Test
+    void aSeatCanKeepItsDirectionWhenTheModelTurns() throws Exception {
+        MinecraftServer.init();
+        try {
+            loadFixtureMappings();
+            Instance instance = MinecraftServer.getInstanceManager().createInstanceContainer();
+            instance.loadChunk(0, 0).join();
+            GenericModel model = new ModelEntity(EntityType.ZOMBIE, "gem_golem.bbmodel", instance, new Pos(8, 10, 8), 1).getModel();
+            var seat = assertInstanceOf(ca.atlasengine.multipart.model_bones.bone_types.RideableBone.class, model.getPart("seat"));
+            var stand = seat.getEntity();
+            assertTrue(seat.isFollowModelRotation());
+            model.setGlobalRotation(0); model.draw();
+            float before = stand.getPosition().yaw();
+            model.setGlobalRotation(90); model.draw();
+            float turned = stand.getPosition().yaw();
+            assertEquals(90, Math.abs(((turned - before) % 360 + 540) % 360 - 180), 0.1);
+
+            seat.setFollowModelRotation(false);
+            Pos at = stand.getPosition();
+            model.setGlobalRotation(200); model.setPosition(new Pos(9, 10, 8)); model.draw();
+            assertEquals(turned, stand.getPosition().yaw(), 1e-4);
+            assertFalse(at.samePoint(stand.getPosition()));
+
+            seat.setFollowModelRotation(true); model.draw();
+            assertNotEquals(turned, stand.getPosition().yaw(), 1);
+        } finally {
+            MinecraftServer.stopCleanly();
+        }
+    }
+
+    @Test
     void v14ApiErgonomicsLifecycleAndZeroJavaxJsonPackBuilder(@TempDir Path tempDir) throws Exception {
         MinecraftServer.init();
         try {

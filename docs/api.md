@@ -435,6 +435,15 @@ golem.getModel().mountEntity(Models.GemGolem.Bone.SEAT, player);
 A bone with `seat` in its name carries a player. To steer the model or let the player get off, listen for the keys of the
 [rider](#riders).
 
+```java
+// The seat keeps the direction it faces now when the model turns
+if (golem.getModel().getPart(Models.GemGolem.Bone.SEAT) instanceof RideableBone seat) {
+    seat.setFollowModelRotation(false);
+}
+```
+
+A seat turns with the model by default.
+
 ## Nametags
 
 ```java
