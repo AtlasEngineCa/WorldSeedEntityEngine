@@ -221,6 +221,19 @@ class RuntimePoseTransportTest {
             assertTrue(player.getPassengers().isEmpty(),"Empty anchors are removed");
         } finally {channels.forEach(RuntimePoseTransport::close);player.remove();}
     }
+    /** Every player has two frames for each map in view. Ticked, they took most of the tick with 100 players. */
+    @Test void framesAndAnchorsFollowThePlayerWithoutTicking() {
+        var instance=TestFixtures.loadedInstance();
+        var pool=new RuntimePoseTransport.Pool(List.of(new RuntimePoseTransport.Binding(980,"test:idle")));
+        var viewer=player(instance,new Wire());
+        try(var channel=pool.acquire(instance).orElseThrow()) {
+            channel.addViewer(viewer);var riders=new ArrayList<Entity>(frames(viewer));riders.addAll(viewer.getPassengers());
+            assertEquals(3,riders.size());
+            for(var rider:riders){long before=rider.getAliveTicks();rider.tick(System.currentTimeMillis());assertEquals(before,rider.getAliveTicks());}
+            viewer.teleport(new Pos(9,0,7)).join();
+            for(var rider:riders){assertEquals(9,rider.getPosition().x(),0.01);assertEquals(7,rider.getPosition().z(),0.01);}
+        } finally {viewer.remove();}
+    }
     /** The level of detail goes by this: measured from the player, models right in front of a distant camera lost their small parts. */
     @Test void aPlayerLooksFromTheCameraItWatchesThrough() {
         var instance=TestFixtures.loadedInstance();

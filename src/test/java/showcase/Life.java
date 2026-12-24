@@ -287,7 +287,7 @@ final class Life {
         Folk big = s.cast("bombard", 128.5, 26.7, 0);
         s.tells(Tale.WATER, big);
         s.take = new Takes()
-                .at(-60, 130.8, 8.6, 34.8, 128.9, 6.7, 29.2).at(534, 130.8, 8.6, 34.8, 128.8, 6.2, 29.2);
+                .at(-60, 129.5, 10, 34.6, 129.2, 5.8, 29.8).at(534, 129.5, 10, 34.6, 129.2, 5.6, 29.8);   // above the railings, which hide the small one from the side
         Folk small = s.cast("ticktick", 0.75f, 126.5, 23.7, 0);   // it fits between the walls of the landing stage
         small.until(-24).go(126.5, 28.6, trot, "walk").go(129.5, 30, trot, "walk").go(129.5, 32.3, trot, "walk").face(129.5, 28).loop("beg").until(257);
         // As far as the edge, and no further.

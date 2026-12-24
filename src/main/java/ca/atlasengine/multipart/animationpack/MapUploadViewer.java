@@ -39,6 +39,12 @@ final class MapUploadViewer implements AutoCloseable {
     /** The entity a player watches through, when it is not the player itself. */
     private static final Map<Player, Entity> CAMERAS = new WeakHashMap<>();
 
+    /** Never ticks: it only carries a map to one client, and takes its position from its vehicle. */
+    private static final class Rider extends Entity {
+        Rider(EntityType type) { super(type); }
+        @Override public void tick(long time) { }
+    }
+
     private final Player player;
     private final List<Entity> helpers = new ArrayList<>(2);
     private Point lastSync;
@@ -54,7 +60,7 @@ final class MapUploadViewer implements AutoCloseable {
         try {
             Entity currentCarrier = carrier(player);
             for (Direction direction : new Direction[] {Direction.NORTH, Direction.SOUTH}) {
-                Entity helper = new Entity(EntityType.ITEM_FRAME);
+                Entity helper = new Rider(EntityType.ITEM_FRAME);
                 viewer.helpers.add(helper);
                 helper.setAutoViewable(false);
                 helper.setNoGravity(true);
@@ -120,7 +126,7 @@ final class MapUploadViewer implements AutoCloseable {
             });
             for (Entity anchor : anchors) if (anchor.getPassengers().size() < PER_ANCHOR) return anchor;
             // An item display without an item draws nothing.
-            Entity anchor = new Entity(EntityType.ITEM_DISPLAY);
+            Entity anchor = new Rider(EntityType.ITEM_DISPLAY);
             anchor.setAutoViewable(false);
             anchor.setNoGravity(true);
             anchor.setSynchronizationTicks(NO_PERIODIC_SYNC);
