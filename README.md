@@ -51,8 +51,21 @@ which adds [Blockbench](https://www.blockbench.net) models to vanilla Minecraft.
 A model is made of bones, which are the groups of cubes that an animation moves. Previous model rendering
 techniques used one entity per bone - this new technique uses one entity per model.
 
+303 animated models (19,905 bones) and one player:
+
+| | WSEE on the GPU | One entity per bone |
+| --- | ---: | ---: |
+| Entities | **303** | 19,815 |
+| Packets to the player | **8,100 per second** | 618,000 per second |
+| Data to the player | **1.3 MB/s** | 20.8 MB/s |
+| Server time per tick | **5.2 ms** | 34.9 ms |
+| Frame rate at 4K | **107 fps** | 28 fps |
+
+Measured on a Ryzen 7 9800X3D with an RTX 5070. The left column is the shader-compiled [render tier](#render-tiers), the
+right one is WSEE's CPU mode.
+
 <div align="center">
-  <img src="docs/fps.svg" alt="Two line charts of the frame rate by number of models at 4K, with 103, 303, 1,003 and 2,003 models, of which 1, 200, 400 and 700 have 91 bones. On a Ryzen 7 9800X3D with an RTX 5070: up to 4 GPU models 631, 195, 57 and 20 fps, shader-compiled 608, 107, 34 and 15, map texture 576, 33, 5.4 and 1.4, CPU 441, 28, 5.3 and 1.5. On a Ryzen 9 5900XT with an RTX 5060 Ti: up to 4 GPU models 738, 147, 38 and 14 fps, shader-compiled 680, 74, 27 and 12, map texture 711, 20, 2.7 and 0.9, CPU 390, 13, 1.8 and 0.8." width="860">
+  <img src="docs/fps.svg" alt="Four line charts with 103, 303, 1,003 and 2,003 models, of which 1, 200, 400 and 700 have 91 bones. Packets per second to each player: shader-compiled 4,000, 8,100, 45,100 and 98,500, map texture 3,900, 12,200, 53,300 and 114,000, CPU 41,300, 618,000, 1.39 million and 2.54 million. Megabytes per second: shader-compiled 0.19, 1.3, 3.9 and 7.9, map texture 0.17, 6.6, 14.6 and 26.6, CPU 1.6, 20.8, 47.8 and 87.7. Frames per second at 4K: On a Ryzen 7 9800X3D with an RTX 5070: shader-compiled 608, 107, 34 and 15, map texture 576, 33, 5.4 and 1.4, CPU 441, 28, 5.3 and 1.5. On a Ryzen 9 5900XT with an RTX 5060 Ti: shader-compiled 680, 74, 27 and 12, map texture 711, 20, 2.7 and 0.9, CPU 390, 13, 1.8 and 0.8." width="860">
 </div>
 
 Modes explained below in [Performance](docs/performance.md).
@@ -368,18 +381,7 @@ Yes. See [Run without the GPU](docs/gpu-animation.md#run-without-the-gpu).
 
 ## Comparison with other engines
 
-303 animated models (19,905 bones) and one player:
-
-| | WSEE on the GPU | One entity per bone |
-| --- | ---: | ---: |
-| Entities | **303** | 19,815 |
-| Packets to the player | **6,700 per second** | 618,000 per second |
-| Data to the player | **1.2 MB/s** | 20.8 MB/s |
-| Server time per tick | **4.0 ms** | 34.9 ms |
-| Frame rate at 4K | **195 fps** | 28 fps |
-
-Measured on a Ryzen 7 9800X3D with an RTX 5070 and four GPU models in the pack. The right column is WSEE's CPU mode. Model
-Engine and hephaestus also use one entity per bone, but were not measured.
+WSEE next to two other model engines. Model Engine and hephaestus also use one entity per bone.
 
 | | [WSEE](https://github.com/AtlasEngineCa/WorldSeedEntityEngine) | [Model Engine 4](https://mythiccraft.io/index.php?resources/model-engine%E2%80%94ultimate-entity-model-manager-1-19-4-26-2.1213/) | [hephaestus-engine](https://github.com/unnamed/hephaestus-engine) |
 | --- | --- | --- | --- |
