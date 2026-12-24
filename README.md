@@ -138,7 +138,6 @@ dependencies {
 }
 ```
 
-Make sure the plugin version and library version match!
 [All versions](https://reposilite.atlasengine.ca/#/public/ca/atlasengine/wsee).
 
 ## Quick start
