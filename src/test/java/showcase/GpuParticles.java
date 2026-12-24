@@ -116,6 +116,12 @@ final class GpuParticles {
         play(instance, name, new Spot(point, floor, 0, scale, heading, null));
     }
 
+    /** An effect that is taken away all at once after some ticks. */
+    static void until(Instance instance, String name, Point floor, double scale, int ticks) {
+        EffectHandle handle = play(instance, name, new Spot(floor, floor.y(), 0, scale, null, null));
+        if (handle != null) Stage.later(ticks, handle::stop);
+    }
+
     static void follow(Instance instance, String name, int period, Supplier<@Nullable Spot> spot) {
         MinecraftServer.getSchedulerManager().scheduleTask(() -> {
             Spot from = spot.get();

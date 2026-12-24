@@ -519,7 +519,7 @@ final class Life {
             int swept = man.tick - 6;
             slice.lies(lies, swept, floor).flies(swept, swept + 24, floor, lake, 7.6);
             s.seen(swept, () -> Sounds.at(instance, Sounds.Cue.SWING, floor, 1));
-            s.seen(swept + 24, () -> Sounds.at(instance, Sounds.Cue.SPLASH, lake, 0.8));
+            s.seen(swept + 24, () -> Sounds.at(instance, Sounds.Cue.SPLASH, lake, 0.35));
             man.go(126.6, -3.6, WALK, "walk").turn(75).loop("sweep");
             from = man.tick + 14;
         }
@@ -533,7 +533,7 @@ final class Life {
         imp.until(gone).once("hit", 2).fly(gone, gone + 30, here, new Vec(130.6, 8.2, -6.0), new Vec(133, 6.4, -5.6), under);
         third.held(from - 14, gone + 26, imp, 1.2, 0.7);
         s.seen(gone, () -> Sounds.at(instance, Sounds.Cue.SWING, here, 1.4));
-        s.seen(gone + 24, () -> Sounds.at(instance, Sounds.Cue.SPLASH, new Vec(134, -3, -5.4), 1.6));
+        s.seen(gone + 24, () -> Sounds.at(instance, Sounds.Cue.SPLASH, new Vec(134, -3, -5.4), 0.7));
         man.rest(24).loop("cheer").rest(44).loop("idle").turn(75).rest(4).loop("sweep").rest(22);
         // The lake gives it back.
         int back = man.tick - 18;

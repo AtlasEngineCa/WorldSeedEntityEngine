@@ -234,10 +234,15 @@ final class Brawl {
             if (fallen || beat < fighter.frozenUntil) continue;   // held in the blow for a moment
             fighter.settle();
             int side = fighter == maw ? -1 : 1;
-            double x = middle.x() + side * Math.cos(round) * half + fighter.offX + (fighter == maw ? after(beat - TO) : 0), z = middle.z() + side * Math.sin(round) * half + fighter.offZ;
+            double x = middle.x() + side * Math.cos(round) * half + fighter.offX, z = middle.z() + side * Math.sin(round) * half + fighter.offZ;
+            if (fighter == maw && beat > LAST_BLOW) {   // stays where the last blow took him, and then goes after him
+                double after = after(beat - TO);
+                x = stoodX + (middle.x() - Math.cos(round) * half + 6 - stoodX) * after; z = stoodZ + (middle.z() - Math.sin(round) * half - stoodZ) * after;
+            }
             fighter.speed += (Math.hypot(x - fighter.x, z - fighter.z) - fighter.speed) * 0.2;
             fighter.lastX = x - fighter.x; fighter.lastZ = z - fighter.z;
             fighter.x = x; fighter.z = z;
+            if (fighter == maw && beat <= LAST_BLOW) { stoodX = x; stoodZ = z; }
         }
         for (Fighter fighter : new Fighter[]{maw, dead}) {
             if (fighter == dead && beat > TO) continue;
@@ -257,8 +262,9 @@ final class Brawl {
         }
     }
 
-    /** The Boilermaw comes after him, a few slow steps. */
-    private static double after(int t) { double s = Math.max(0, Math.min(1, (t - 28) / 52.0)); return 6 * s * s * (3 - 2 * s); }
+    /** The Boilermaw comes after him, a few slow steps: how much of the way he has gone. */
+    private static double after(int t) { double s = Math.max(0, Math.min(1, (t - 28) / 52.0)); return s * s * (3 - 2 * s); }
+    private double stoodX, stoodZ;
 
     private double reelX, reelZ;
     /** The Gravewarden after the last blow, {@code t} ticks on: from here on he goes only backwards, away from where he looks. */

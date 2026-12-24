@@ -302,17 +302,18 @@ public final class Stage {
         if (beat == LOOKED + 6) act(maw, "alarm");
         if (beat == -14) act(maw, "roar");
         // Won: he goes back to where he stood, and the monument comes up again in front of him.
-        int back = FALL + 100, there = FALL + 172;
+        int back = FALL + 64, there = FALL + 172, turning = 20;
         if (beat == back) { from = maw.model().getPosition(); maw.animations().playRepeat("walk", BLEND); }
         if (beat > back && beat <= there) {
-            double t = smooth((beat - back) / (double) (there - back));
+            // He turns round where he stands, walks, and turns round again once he is there: he never moves backwards.
+            double t = Math.clamp((beat - back - turning) / (double) (there - back - 2 * turning), 0, 1);
             Pos to = maw.home().add(-12, 0, 0);
-            double way = yawOf(new Vec(to.x() - from.x(), 0, to.z() - from.z())), start = from == null ? EAST : maw.model().getGlobalRotation();
-            maw.model().setPosition(from.add(to.sub(from).mul(t)));
-            maw.model().setGlobalRotation(start + Math.max(-9, Math.min(9, turn(start, beat > there - 18 ? EAST : way))));
+            double way = yawOf(new Vec(to.x() - from.x(), 0, to.z() - from.z())), start = maw.model().getGlobalRotation();
+            maw.model().setPosition(from.add(to.sub(from).mul(stride(t))));
+            maw.model().setGlobalRotation(start + Math.clamp(turn(start, beat > there - turning ? EAST : way), -9, 9));
         }
         if (beat == there) maw.animations().playRepeat(StageArmy.CHEER, BLEND);
-        // The walk stops just before this foot comes down in it.
+        // The walk is 108 beats long, six steps, and stops just before the next foot comes down.
         if (beat == there) onScreen(() -> Sounds.at(instance, Sounds.Cue.WALK_BIG, ground(maw.model().getPosition()), 1));
         if (beat == there + 8 || beat == there + 76) onScreen(() -> Sounds.at(instance, Sounds.Cue.BRASS_ROAR, ground(maw.model().getPosition()).add(0, 8, 0), 1));
         if (beat == there + 1) maw.model().setGlobalRotation(EAST);
@@ -624,6 +625,12 @@ public final class Stage {
     private static double ease(double t) {
         t = Math.max(0, Math.min(1, t));
         return t * t * t * (t * (6 * t - 15) + 10);
+    }
+
+    /** From 0 to 1 at an even pace, but for the first and the last sixth. */
+    private static double stride(double t) {
+        double e = 1 / 6.0;
+        return (t < e ? t * t / (2 * e) : t > 1 - e ? 1 - e - (1 - t) * (1 - t) / (2 * e) : t - e / 2) / (1 - e);
     }
 
     private static double smooth(double t) {

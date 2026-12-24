@@ -52,7 +52,7 @@ final class Sounds {
      * as many, so that many feet do not add up to a fast, even beat.
      */
     enum Cue {
-        STEP_TIN(BLOCK, 0, 8), STEP_KNIGHT(BLOCK, 1, 6), PUFF(BLOCK, 0, 160), WALK(BLOCK, 0, 0), WALK_BONE(BLOCK, 0, 0), SCUTTLE(BLOCK, 0, 0), SNICKER(BLOCK, 2, 20), WALK_BIG(BLOCK, 2, 8), STEP_BONE(HOSTILE, 0, 8), STEP_PAW(HOSTILE, 0, 11), STEP_CRAB(BLOCK, 0, 10), STEP_BOSS(BLOCK, 2, 3), STEP_GRAVE(HOSTILE, 2, 3), SCRAPE(BLOCK, 1, 30),
+        STEP_TIN(BLOCK, 0, 8), STEP_KNIGHT(BLOCK, 1, 6), EARTH_KNIGHT(BLOCK, 1, 6), GEAR_KNIGHT(BLOCK, 2, 6), PUFF(BLOCK, 0, 160), WALK(BLOCK, 0, 0), WALK_BONE(BLOCK, 0, 0), SCUTTLE(BLOCK, 0, 0), SNICKER(BLOCK, 2, 20), WALK_BIG(BLOCK, 2, 8), STEP_BONE(HOSTILE, 0, 8), STEP_PAW(HOSTILE, 0, 11), STEP_CRAB(BLOCK, 0, 10), STEP_BOSS(BLOCK, 2, 3), STEP_GRAVE(HOSTILE, 2, 3), SCRAPE(BLOCK, 1, 30),
         STEAM(BLOCK, 0, 50), STEAM_BIG(BLOCK, 1, 24), HAMMER(BLOCK, 0, 3),
         PIT(HOSTILE, 1, 3), PIT_OPEN(HOSTILE, 3, 10), GEYSER(HOSTILE, 1, 4), GROWL(HOSTILE, 0, 9), HOUND_HURT(HOSTILE, 0, 5),
         SWING(HOSTILE, 0, 7), CLASH_BRASS(HOSTILE, 1, 6), CLASH_DEAD(HOSTILE, 1, 6), FALL_TIN(HOSTILE, 0, 5), FALL_BONE(HOSTILE, 0, 5), CANNON(HOSTILE, 1, 4), BOW(HOSTILE, 0, 4),
@@ -155,10 +155,12 @@ final class Sounds {
     private record Foot(Cue cue, @Nullable Cue over, float volume, float pitch, int gap) {
         Foot(float volume, float pitch, int gap) { this(Cue.WALK, null, volume, pitch, gap); }
     }
+    /** The Ticktick's feet: one, and the other softer. */
+    private static final Foot TIP = new Foot(Cue.SCUTTLE, null, 1, 1, 5), TAP = new Foot(Cue.SCUTTLE, null, 0.7f, 1, 5);
     private static final Map<String, Foot> FEET = new HashMap<>();
     static {
         for (String step : List.of("tinguard_1", "tinguard_3", "tinguard_50")) FEET.put(step, new Foot(0.9f, 1, 6));
-        FEET.put("ticktick_1", new Foot(Cue.SCUTTLE, null, 0.8f, 1, 8));
+        FEET.put("ticktick_1", TIP);
         for (String step : List.of("brassclaw_1", "brassclaw_2", "brassclaw_6")) FEET.put(step, new Foot(0.9f, 0.96f, 8));
         for (String step : List.of("bombard_3", "bombard_4")) FEET.put(step, new Foot(1.1f, 0.9f, 8));
         for (String step : List.of("boilermaw_11", "boilermaw_12")) FEET.put(step, new Foot(1.33f, 0.8f, 8));
@@ -198,7 +200,11 @@ final class Sounds {
         if (sounds == null || sounds.phase == null) return;
         name = name.substring(name.indexOf(':') + 1);
         if (name.equals("tinguard_1") && at.distanceSquared(sounds.knight) < 4) {
-            if (sounds.walked > 3) sounds.add(Cue.STEP_KNIGHT, at, 1, 0, delay);   // not as he sets off, nor when he stands
+            if (sounds.walked > 3) {   // not as he sets off, nor when he stands
+                sounds.add(Cue.STEP_KNIGHT, at, 1, 1, delay);
+                sounds.add(Cue.EARTH_KNIGHT, at, 1, 1, delay);   // the weight under it
+                sounds.add(Cue.GEAR_KNIGHT, at, 1, 1, delay + 2);   // the piston that lifts his other foot
+            }
             return;
         }
         if (sounds.phase.duel() && !name.startsWith("boilermaw") && !name.startsWith("gravewarden") && !OF_THE_DUEL.contains(name)) return;
@@ -209,6 +215,7 @@ final class Sounds {
         if (foot != null) {
             Long last = sounds.stepped.get(who);
             if (last != null && sounds.tick - last < foot.gap) return;
+            if (foot == TIP && !sounds.tipped.remove(who)) sounds.tipped.add(who); else if (foot == TIP) foot = TAP;
             sounds.stepped.put(who, sounds.tick);
             sounds.steps[sounds.in(delay)].add(new Step(who, foot, at.sub(0, 0.8, 0)));
             return;
@@ -273,7 +280,7 @@ final class Sounds {
         sounds.since = sounds.tick;
         sounds.listeners.values().removeIf(listener -> listener.player.getInstance() != world);
         sounds.listeners.values().forEach(listener -> { if (phase != null) begins(listener, before, phase); else ends(listener); });
-        if (phase == null) { sounds.listeners.clear(); sounds.brass.clear(); sounds.stepped.clear(); for (List<One> later : sounds.due) later.clear(); for (List<Step> later : sounds.steps) later.clear(); }
+        if (phase == null) { sounds.listeners.clear(); sounds.brass.clear(); sounds.stepped.clear(); sounds.tipped.clear(); for (List<One> later : sounds.due) later.clear(); for (List<Step> later : sounds.steps) later.clear(); }
     }
     /** Of a story: called as each part of it begins. */
     static void part(Instance world, Story.Part part) {
@@ -351,6 +358,8 @@ final class Sounds {
     @SuppressWarnings("unchecked") private final List<Step>[] steps = new List[16];
     /** When each of them last put a foot down. */
     private final Map<GenericModel, Long> stepped = new IdentityHashMap<>();
+    /** Whose next step is the soft one. */
+    private final Set<GenericModel> tipped = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     /** This tick's best of each cue for the listener at hand, and how much it matters. */
     private final One[] best = new One[Cue.ALL.length];
     private final double[] score = new double[Cue.ALL.length];
@@ -374,9 +383,13 @@ final class Sounds {
         if (near <= 0.05) return;
         listener.stepped = tick; listener.step = away;
         // More than 1 only carries further: that must not shrink with the distance.
-        float volume = step.foot.volume > 1 ? step.foot.volume : (float) (step.foot.volume * near), pitch = step.foot.pitch * (float) (1 + RANDOM.nextDouble(-0.05, 0.05));
-        play(listener.player, step.foot.cue, step.at, volume, pitch);
-        if (step.foot.over != null) play(listener.player, step.foot.over, step.at, volume, pitch);
+        float volume = step.foot.volume > 1 ? step.foot.volume : (float) (step.foot.volume * near), pitch = step.foot.pitch;
+        // A machine puts its foot down the same way every time: one recording and one pitch for each of them. The dead do not.
+        boolean brass = step.foot.over == null;
+        long own = brass ? java.util.UUID.nameUUIDFromBytes(String.valueOf(System.identityHashCode(step.who)).getBytes()).getMostSignificantBits() : RANDOM.nextLong();
+        pitch *= (float) (1 + (brass ? new java.util.Random(own).nextDouble(-0.05, 0.05) : RANDOM.nextDouble(-0.05, 0.05)));
+        play(listener.player, step.foot.cue, step.at, volume, pitch, own);
+        if (step.foot.over != null) play(listener.player, step.foot.over, step.at, volume, pitch, own);
     }
 
     private void send() {
@@ -500,7 +513,9 @@ final class Sounds {
         }
     }
 
-    private static void play(Player player, Cue cue, Point at, float volume, float pitch) {
-        player.sendPacket(new SoundEffectPacket(cue.event, cue.source, at, volume, pitch, RANDOM.nextLong()));
+    private static void play(Player player, Cue cue, Point at, float volume, float pitch) { play(player, cue, at, volume, pitch, RANDOM.nextLong()); }
+    /** {@code seed}: which of the event's recordings the client takes. */
+    private static void play(Player player, Cue cue, Point at, float volume, float pitch, long seed) {
+        player.sendPacket(new SoundEffectPacket(cue.event, cue.source, at, volume, pitch, seed));
     }
 }

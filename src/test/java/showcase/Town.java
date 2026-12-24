@@ -99,7 +99,9 @@ final class Town {
         }
         if (beat == SINK - 7) StageEffects.hole(floor, 30 / 16.0 * 2.75, 7 + (Stage.RISE - SINK) + 122);   // the globe's hole, then the Gravewarden's
         if (beat == SINK) stage.onScreen(() -> {
-            StageEffects.at(instance, "pit_globe", floor, 2.75);   // stays open until the Gravewarden comes up through it with its own
+            StageEffects.at(instance, "pit_globe", floor, 2.75);
+            // Gone as soon as the Gravewarden's own hole has opened over it: closing under it, its light would show.
+            GpuParticles.until(instance, "globe_hole", floor, 2.75, Stage.RISE - SINK + 22);
             StageEffects.debris(instance, floor, 14);
         });
         if (beat == SINK + 34 || beat == SUNK) stage.onScreen(() -> {
