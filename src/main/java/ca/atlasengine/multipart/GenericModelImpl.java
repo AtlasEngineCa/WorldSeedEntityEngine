@@ -428,6 +428,7 @@ public abstract class GenericModelImpl implements GenericModel {
         this.setGlobalRotation(position.yaw(), position.pitch());
 
         loadBones(loadedModel, scale);
+        applyBrightness();
 
         for (ModelBone modelBonePart : this.parts.values()) {
             if (modelBonePart instanceof ModelBoneViewable && modelBonePart instanceof ModelBoneImpl impl)
@@ -480,6 +481,53 @@ public abstract class GenericModelImpl implements GenericModel {
         for (ModelBone modelBonePart : this.parts.values()) {
             modelBonePart.setGlobalScale(scale);
         }
+    }
+
+    private static final int FULL_BRIGHT = 15 << 4 | 15 << 20, WORLD_LIGHT = -1;
+    /** As in the display's metadata; null until somebody chose. */
+    private @Nullable Integer brightness;
+
+    @Override
+    public void setBrightness(int block, int sky) {
+        if (block < 0 || block > 15 || sky < 0 || sky > 15)
+            throw new IllegalArgumentException("Light must be 0 to 15, not " + block + " and " + sky);
+        brightness = block << 4 | sky << 20;
+        applyBrightness();
+    }
+
+    @Override
+    public void useWorldLight() {
+        brightness = WORLD_LIGHT;
+        applyBrightness();
+    }
+
+    protected void applyBrightness() {
+        if (brightness == null) return;
+        parts.values().forEach(part -> part.setBrightnessOverride(brightness));
+    }
+
+    /**
+     * The brightness for a display that is not where the model is, as the GPU's is not: it can be in the
+     * ground. The client would take the world's light from there, so it is looked up at the model instead.
+     */
+    @ApiStatus.Internal
+    public int displayBrightness() {
+        if (brightness == null) return FULL_BRIGHT;
+        return brightness == WORLD_LIGHT ? worldLight() : brightness;
+    }
+
+    private int worldLight() {
+        if (instance == null) return FULL_BRIGHT;
+        var range = instance.getCachedDimensionType();
+        int block = 0, sky = 0;
+        // The block above counts too: a model may stand a little in the floor.
+        for (int up = 0; up <= 1; up++) {
+            int x = position.blockX(), y = position.blockY() + up, z = position.blockZ();
+            if (y < range.minY() || y >= range.maxY() || !instance.isChunkLoaded(position)) continue;
+            block = Math.max(block, instance.getBlockLight(x, y, z));
+            sky = Math.max(sky, instance.getSkyLight(x, y, z));
+        }
+        return block << 4 | sky << 20;
     }
 
     protected void registerBoneSuppliers() {

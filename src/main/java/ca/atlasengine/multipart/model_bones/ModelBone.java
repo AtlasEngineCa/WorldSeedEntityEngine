@@ -76,6 +76,9 @@ public interface ModelBone {
 
     void setGlobalScale(float scale);
 
+    /** The light on this bone's displays, as in their metadata: block and sky light, or -1 for the world's. */
+    default void setBrightnessOverride(int brightness) {}
+
     void removeGlowing();
 
     void setGlowing(RGBLike color);

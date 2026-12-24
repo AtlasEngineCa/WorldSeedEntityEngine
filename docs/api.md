@@ -2,7 +2,7 @@
 
 [README](../README.md) · [GPU animation](gpu-animation.md) · [Performance](performance.md)
 
-This is the guide to the Java API. You need Java 25 and Minestom for Minecraft 26.4.1 to use WSEE `14.0.2`. If
+This is the guide to the Java API. You need Java 25 and Minestom for Minecraft 26.4.1 to use WSEE `14.0.3`. If
 you have not spawned a model yet, start with the [quick start](../README.md#quick-start).
 
 A bone is a group of cubes in Blockbench that an animation moves. In the examples, `world` is a
@@ -405,9 +405,19 @@ model.setGlowing(player, NamedTextColor.RED);
 // Double the size
 model.setGlobalScale(2f);
 
+// Light from blocks and from the sky, 0 to 15. This one gets darker at night.
+model.setBrightness(0, 15);
+
+// Or the light of the world around it
+model.useWorldLight();
+
 // Turn the head 30 degrees, on top of the animation. The model needs a bone called "head".
 tuffGolem.getModel().setHeadRotation(Models.TuffGolem.Bone.HEAD, 30);
 ```
+
+A model is fully lit (15, 15) until you change it. `useWorldLight()` takes the light at the model's position for the
+whole model, so a large model turns dark when its position is in a dark place. The world needs `LightingChunk`.
+Attached models keep their own brightness.
 
 ### Add your own textures
 
@@ -660,7 +670,7 @@ Package `ca.atlasengine.multipart`.
 | Creating and removing | `GenericModel.of(String)`, `init(Instance, Pos)`, `init(Instance, Pos, float)`, `destroy()`, `close()`, `isDestroyed()`, `getId()`, `getInstance()` |
 | Settings before `init` | `setRenderMode(RenderMode)`, `getRenderMode()`, `setGlobalRotationInTransform(boolean)`, `isGlobalRotationInTransform()` |
 | Position and size | `setPosition(Pos)`, `getPosition()`, `setGlobalRotation(double yaw)`, `setGlobalRotation(double yaw, double pitch)`, `getGlobalRotation()`, `getPitch()`, `setTurnSpeed(double)`, `setDetailDistance(double)`, `setGlobalScale(float)`, `getGlobalScale()`, `setHeadRotation(String, double)`, `getPivot()`, `getGlobalOffset()` |
-| Looks | `setState(String)`, `getRenderState()`, `setBoneVisible(String, boolean)`, `isBoneVisible(String)`, `setGlowing(RGBLike)`, `setGlowing(Player, RGBLike)`, `removeGlowing()`, `removeGlowing(Player)` |
+| Looks | `setState(String)`, `getRenderState()`, `setBoneVisible(String, boolean)`, `isBoneVisible(String)`, `setGlowing(RGBLike)`, `setGlowing(Player, RGBLike)`, `setBrightness(int, int)`, `useWorldLight()`, `removeGlowing()`, `removeGlowing(Player)` |
 | Owner and viewers | `setOwner(Entity)`, `getOwner()`, `addViewer(Player)`, `removeViewer(Player)`, `getViewers()` |
 | Points on the model | `getLocator(String)`, `getLocatorRotation(String)`, `getVFX(String)`, `getBonePoint(String, Point)` |
 | [Points as players see them](gpu-animation.md#keep-effects-in-step-with-the-model) | `getVisualLagTicks()`, `getVisualLocator(String)`, `getVisualLocator(String, int)`, `getVisualPosition(int)`, `getVisualGlobalRotation(int)`, `getVisualPitch(int)` |

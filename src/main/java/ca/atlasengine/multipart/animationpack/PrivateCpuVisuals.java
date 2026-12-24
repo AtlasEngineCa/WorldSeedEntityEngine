@@ -33,7 +33,7 @@ final class PrivateCpuVisuals implements AutoCloseable {
                 entities.put(bone,entity);
                 entity.setAutoViewable(false);entity.setNoGravity(true);
                 var meta=(ItemDisplayMeta)entity.getEntityMeta();
-                meta.setDisplayContext(ItemDisplayMeta.DisplayContext.FIXED);meta.setBrightness(15,15);
+                meta.setDisplayContext(ItemDisplayMeta.DisplayContext.FIXED);meta.setBrightnessOverride(model.displayBrightness());
                 meta.setViewRange(1000);meta.setPosRotInterpolationDuration(0);meta.setTransformationInterpolationDuration(0);
                 var pose=poses.get(bone.getName());if(pose!=null)pose.apply(meta);
                 meta.setItemStack(bone.privateVisualItem());
@@ -47,13 +47,13 @@ final class PrivateCpuVisuals implements AutoCloseable {
         boolean resetConsumed=poseReset!=null && poseReset.ready(List.of(viewer));
         if(resetConsumed){poseReset.close();poseReset=null;}
         int duration=interpolation.advance(live,resetConsumed);
-        Point travel=model.getPosition().sub(anchor);
+        Point travel=model.getPosition().sub(anchor);int brightness=model.displayBrightness();
         // One bundle for the rig, so packet delivery cannot split bone updates.
         GpuPoseStreamer.bundle(List.of(viewer),()->entities.forEach((bone,entity)->{
             var meta=(ItemDisplayMeta)entity.getEntityMeta();meta.setNotifyAboutChanges(false);
             var pose=live.get(bone.getName());if(pose!=null)pose.translated(travel).apply(meta);
             meta.setTransformationInterpolationStartDelta(0);meta.setTransformationInterpolationDuration(duration);
-            meta.setItemStack(bone.privateVisualItem());
+            meta.setItemStack(bone.privateVisualItem());meta.setBrightnessOverride(brightness);
             var source=(ItemDisplayMeta)bone.getEntity().getEntityMeta();
             var overrides=bone.getViewerGlowOverrides();var color=overrides.get(viewer.getUuid());
             meta.setHasGlowingEffect(overrides.containsKey(viewer.getUuid())?color!=null:source.isHasGlowingEffect());

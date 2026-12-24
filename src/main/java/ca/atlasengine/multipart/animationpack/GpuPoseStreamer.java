@@ -170,6 +170,7 @@ final class GpuPoseStreamer implements AutoCloseable {
         updateViewers();
         if(startWaiting())return; // This tick's pose is the one it started from.
         updateDetail(now);
+        display.setBrightness(model.displayBrightness());
         // Scaled to (almost) nothing, as despawn animations do: there is no pose to encode.
         boolean vanished=Math.abs(model.getGlobalScale()/definition.scale())<1d/256;
         display.setHidden(vanished);
@@ -225,6 +226,7 @@ final class GpuPoseStreamer implements AutoCloseable {
         nativeStream=pinned(newStream(predictor.observed()));
         if(restartBarrier!=null){restartBarrier.close();restartBarrier=null;}
         moveCarrier(nativeStream.anchor());
+        display.setBrightness(model.displayBrightness());
         publishGlow(()->{});publishAppearance(()->{});
         publishWhole(nativeStream);
         for(var viewer:gpuViewers())channel.addViewer(viewer);

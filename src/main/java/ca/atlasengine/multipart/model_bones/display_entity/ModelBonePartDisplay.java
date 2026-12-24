@@ -142,9 +142,14 @@ public class ModelBonePartDisplay extends ModelBoneImpl implements ModelBoneView
             // Large multipart models often shade nearly black because every display samples light
             // only at its tiny carrier/root position, even when the visible bone is many blocks
             // away. Full display brightness preserves the authored texture instead of turning the
-            // entire model into a silhouette.
+            // entire model into a silhouette. GenericModel.setBrightness and useWorldLight change it.
             itemMeta.setBrightness(15, 15);
         }
+    }
+
+    @Override
+    public void setBrightnessOverride(int brightness) {
+        if (stand != null) ((ItemDisplayMeta) stand.getEntityMeta()).setBrightnessOverride(brightness);
     }
 
     @Override

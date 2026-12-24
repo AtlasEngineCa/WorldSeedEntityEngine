@@ -405,6 +405,23 @@ public interface GenericModel extends Viewable, EventHandler<@NonNull ModelEvent
      */
     default float getGlobalScale() { return 1.0f; }
 
+    /**
+     * Draws the model as if this much light fell on it, whatever the light in the world.
+     * Models have 15 and 15 until this is called; player models have the world's light.
+     * With block light 0 and sky light 15 a model gets darker at night, but not in a cave.
+     *
+     * @param block light from blocks, 0 to 15
+     * @param sky   light from the sky, 0 to 15
+     */
+    default void setBrightness(int block, int sky) {}
+
+    /**
+     * Lights the model like the world around it. All of it gets the light of one place, its position,
+     * so a large model is dark when that place is. The world needs lit chunks, such as
+     * {@link net.minestom.server.instance.LightingChunk}.
+     */
+    default void useWorldLight() {}
+
     void removeGlowing();
 
     void setGlowing(RGBLike color);

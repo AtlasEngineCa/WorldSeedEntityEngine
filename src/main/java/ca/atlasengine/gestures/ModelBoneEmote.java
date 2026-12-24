@@ -115,6 +115,12 @@ public class ModelBoneEmote extends ModelBoneImpl implements ModelBoneViewable {
     }
 
     @Override
+    public void setBrightnessOverride(int brightness) {
+        if (stand != null) stand.editEntityMeta(ItemDisplayMeta.class, meta -> meta.setBrightnessOverride(brightness));
+        if (heldItemStand != null) heldItemStand.editEntityMeta(ItemDisplayMeta.class, meta -> meta.setBrightnessOverride(brightness));
+    }
+
+    @Override
     public CompletableFuture<Void> spawn(Instance instance, Pos position) {
         var correctLocation = (180 + this.model.getGlobalRotation() + 360) % 360;
         CompletableFuture<Void> bodySpawn = super.spawn(instance, new Pos(position.x(), position.y(), position.z(), (float) correctLocation, 0));

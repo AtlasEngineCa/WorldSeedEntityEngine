@@ -99,6 +99,7 @@ public class EmoteModel extends GenericModelImpl {
         } catch (Exception e) {
             LOGGER.log(Level.ERROR, "Failed to load emote model bones", e);
         }
+        applyBrightness();
 
         for (String boneName : BONE_OFFSETS.keySet()) {
             ModelBone bone = this.parts.get(boneName);

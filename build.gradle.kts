@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "ca.atlasengine"
-version = "14.0.2"
+version = "14.0.3"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_25

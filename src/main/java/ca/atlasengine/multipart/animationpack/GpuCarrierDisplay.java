@@ -229,6 +229,8 @@ final class GpuCarrierDisplay {
         player.sendPacket(new EntityMetaDataPacket(entity.getEntityId(),entries));
     }
 
+    void setBrightness(int brightness){if(meta.getBrightnessOverride()!=brightness)meta.setBrightnessOverride(brightness);}
+
     // ---- Glow ----
     /** A null per-viewer colour turns the outline off for that viewer; viewers not listed see the global state. */
     void setGlowing(boolean enabled,int color,Map<UUID,Integer> overrides) {
