@@ -120,7 +120,7 @@ Then add the plugin and the library to `build.gradle.kts`:
 ```kotlin
 plugins {
     java
-    id("ca.atlasengine.wsee") version "14.0.4"
+    id("ca.atlasengine.wsee") version "14.0.5"
 }
 
 java {
@@ -134,7 +134,7 @@ repositories {
 
 dependencies {
     implementation("net.minestom:minestom:2026.12.17a-26.4.1")
-    implementation("ca.atlasengine:wsee:14.0.4")
+    implementation("ca.atlasengine:wsee:14.0.5")
 }
 ```
 
