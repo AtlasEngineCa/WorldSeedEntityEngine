@@ -120,10 +120,11 @@ final class GpuCarrierDisplay {
      * Ticks one clock target takes to reach, and ticks between targets. A client starts towards a
      * new target from the last frame it drew, not from where the clock was by then, so every
      * target costs it part of a tick. One target per tick made clients at 30 fps stutter and fall
-     * behind. Longer glides are smoother still, but the clock takes longer to catch up when a
-     * model comes back into view, and runs further ahead of a server that stalls.
+     * behind. The clock stops when a target is more than {@code GLIDE-GLIDE_EVERY} ticks late, which
+     * is what a lost packet does to a connection. Longer glides cover more, but the clock takes
+     * longer to catch up when a model comes back into view, and runs further ahead of a server that stalls.
      */
-    static final int GLIDE=7, GLIDE_EVERY=5;
+    static final int GLIDE=8, GLIDE_EVERY=5;
     /**
      * Culling is off for the last ticks of one glide in every few. A client that culls the display
      * does not move the clock's progress on: each new target starts from the progress of the last
@@ -138,6 +139,28 @@ final class GpuCarrierDisplay {
     private int glideFrom=-1;
     private int clockTarget;
     private boolean itemChanged;
+    /** Glides the speed of the server is taken from, an odd number. */
+    private static final int PACE_GLIDES=3;
+    private static final double SLOWEST=.2;
+    private static final long TICK_NANOS=50_000_000;
+    /** The time; tests set their own. */
+    private java.util.function.LongSupplier nanos=System::nanoTime;
+    /** Ticks a second during the last glides, as a share of 20, and when the running one was sent. */
+    private final double[] paces=new double[PACE_GLIDES];
+    private int measured;
+    private long sentAt;
+    /**
+     * Client ticks that a glide starting now takes. They last 50 ms whatever the server does, so with
+     * {@link #GLIDE} of them a model would stop between two glides of a server that runs at 12 ticks a second.
+     * It takes most of the last glides to say so: one stall says nothing about the ticks after it.
+     */
+    private int glideTicks(int sequence,long now) {
+        if(glideFrom<0){measured=0;return GLIDE;}
+        paces[measured++%PACE_GLIDES]=(sequence-glideFrom)*(double)TICK_NANOS/Math.max(1,now-sentAt);
+        if(measured<PACE_GLIDES)return GLIDE;
+        var sorted=paces.clone();Arrays.sort(sorted);double pace=sorted[PACE_GLIDES/2];
+        return pace>.95?GLIDE:(int)Math.round(GLIDE/Math.max(pace,SLOWEST)); // Ticks are never quite even.
+    }
 
     /** Keeps the clock running {@code lag} ticks behind {@code sequence}, which was just committed. */
     void runClock(int sequence,int lag) {
@@ -148,7 +171,9 @@ final class GpuCarrierDisplay {
             if(glides%UNCULL_GLIDES==0 && sequence-glideFrom>=GLIDE_EVERY-UNCULL_TICKS)writeCullBox(0);
             return;
         }
-        setProgress(sequence+GLIDE-lag,GLIDE);
+        long now=nanos.getAsLong();
+        setProgress(sequence-lag+GLIDE,glideTicks(sequence,now));
+        sentAt=now;
         glideFrom=sequence;glides++;
     }
     /** Nothing was committed after {@code sequence}: the clock stops there instead of gliding past. */

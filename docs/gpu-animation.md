@@ -680,8 +680,10 @@ Each frame   vertex shader ──► read the curves and positions from the map 
   its pose for about a quarter of a second.
 - **Late data.** Playback stays exact when a viewer's data arrives up to 3 ticks (150 ms) later than
   usual. Beyond that, a model keeps playing what it last received and corrects itself when the data
-  arrives. If nothing arrives any more, it holds its last pose, 2 to 6 ticks (100 to 300 ms) after
-  the last packet.
+  arrives. If nothing arrives any more, it holds its last pose, 3 to 7 ticks (150 to 350 ms) after
+  the last packet. The game cannot tell a lost packet from a stalled server, so in both cases a model
+  runs on by up to 5 ticks. A mob that changes direction right after a stall jumps back to its new path.
+- **Slow servers.** Below 20 ticks per second, models play evenly at the server's speed.
 - **Loading in two steps.** `ModelEngine.loadPack` calls `loadMappings` and then `loadRenderPack`. Use
   the same order if you call them yourself, because loading mappings clears the render pack. Take the
   mappings from the GPU pack, not from `build/wsee/assets`: the item numbers are different.

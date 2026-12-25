@@ -27,6 +27,14 @@ class CarrierClockTest {
         final Map<Player,NativeHistoryBatchTest.Wire> wires=new LinkedHashMap<>();
         final Map<Player,VanillaDisplayClock> clocks=new LinkedHashMap<>();
         int sequence;
+        /** Milliseconds, for the display's own clock. */
+        double time;
+        Rig() {
+            try {
+                var nanos=GpuCarrierDisplay.class.getDeclaredField("nanos");nanos.setAccessible(true);
+                nanos.set(display,(java.util.function.LongSupplier)()->(long)(time*1e6));
+            } catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        }
         Player join() {
             var wire=new NativeHistoryBatchTest.Wire();var player=NativeHistoryBatchTest.player(wire);
             player.setInstance(instance,Pos.ZERO).join();wire.packets.clear();
@@ -37,6 +45,7 @@ class CarrierClockTest {
         void commit(){sequence++;display.runClock(sequence,LAG);}
         /** @param late targets sent this tick wait for the next */
         void client(boolean late) {
+            time+=50;
             wires.forEach((player,wire)->{
                 if(!late){
                     for(var packet:wire.packets)if(packet instanceof EntityMetaDataPacket meta && meta.entityId()==display.entity().getEntityId())clocks.get(player).receive(meta);
@@ -128,6 +137,42 @@ class CarrierClockTest {
                     last=clock;
                 }
                 rig.server(rig::commit);rig.client(false);
+            }
+        }
+    }
+
+    /** The client's ticks last 50 ms at any speed of the server, so its glides must last longer when the server is slow. */
+    @Test void theClockRunsEvenlyOnASlowServer() {
+        for(double ticksPerSecond:new double[]{18,15,12,8}) {
+            var rig=new Rig();var viewer=rig.join();rig.display.setProgress(0,0);rig.display.addViewer(viewer);
+            double owed=0,last=0,share=ticksPerSecond/20;
+            for(int tick=0;tick<1200;tick++) {
+                owed+=share;
+                if(owed>=1){owed--;rig.server(rig::commit);}
+                rig.client(false);
+                for(double partial:new double[]{.25,.5,.75,1}) {
+                    double clock=rig.draw(viewer,partial),moved=(clock-last)*4;
+                    if(tick>100) {
+                        assertEquals(share,moved,.3,ticksPerSecond+" ticks a second, tick "+tick);
+                        assertTrue(clock<=rig.sequence-LAG+2,ticksPerSecond+" ticks a second: "+clock+" of "+rig.sequence);
+                    }
+                    last=clock;
+                }
+            }
+        }
+    }
+
+    /** What a lost packet does to a connection. */
+    @Test void theClockRunsThroughATargetThatIsThreeTicksLate() {
+        for(int phase=0;phase<GpuCarrierDisplay.GLIDE_EVERY;phase++) {
+            var rig=new Rig();var viewer=rig.join();rig.display.setProgress(0,0);rig.display.addViewer(viewer);
+            double last=0;
+            for(int tick=0;tick<120;tick++) {
+                rig.server(rig::commit);
+                int into=(tick-60-phase)%30;rig.client(tick>60 && into>=0 && into<3);
+                double clock=rig.draw(viewer,1);
+                if(tick>40)assertTrue(clock-last>.5,"phase "+phase+", tick "+tick+": "+last+" to "+clock);
+                last=clock;
             }
         }
     }

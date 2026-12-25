@@ -68,7 +68,11 @@ class CrowdStartTest {
                 for(int t=0;t<i%40;t++){instance.setWorldAge(instance.getWorldAge()+1);handler.renderAnimations().forEach(a->a.tick());model.draw();}
                 models.add(model);handlers.add(handler);
                 var renderer=field(model,GenericModelImpl.class,"renderDriver");streamers.add(field(renderer,renderer.getClass(),"stream"));
-                carriers.add(((Entity)call(field(renderer,renderer.getClass(),"display"),"entity")).getEntityId());
+                var display=field(renderer,renderer.getClass(),"display");
+                carriers.add(((Entity)call(display,"entity")).getEntityId());
+                // 50 ms a tick, however long they take here: a display stretches its clock on a slow server.
+                var nanos=display.getClass().getDeclaredField("nanos");nanos.setAccessible(true);
+                nanos.set(display,(java.util.function.LongSupplier)()->instance.getWorldAge()*50_000_000L);
             }
             GpuSettings.setFitBudgetMicros(1); // Room for one fit per tick: it is used up once anything was fitted.
             var clocks=new HashMap<Integer,VanillaDisplayClock>();
