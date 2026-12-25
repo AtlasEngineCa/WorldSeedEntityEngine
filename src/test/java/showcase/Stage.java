@@ -679,6 +679,8 @@ public final class Stage {
     }
     /** The beat of the street, which never waits. */
     int street() { return now + held; }
+    /** Straight on to this beat, if it is not there yet. Nobody may be looking. */
+    void skipTo(int beat) { if (now < beat) { tick += beat - now; now = beat; } }
     /** It goes on. Nobody may be looking: what did not wait goes back to its place. */
     void resume() { hold = Integer.MAX_VALUE; held = waited = 0; street.leave(); army.resync(now); }
     /** The attack begins now, for somebody who stands there. */

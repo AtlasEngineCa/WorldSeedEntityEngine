@@ -244,6 +244,8 @@ final class Story {
     private void arena() {
         player.hideBossBar(bar);
         film(Part.ARENA);
+        // Whoever runs is there before the film is, and would look at the street until it has caught up.
+        stage.skipTo(WAIT);
         stage.resume();
     }
 
